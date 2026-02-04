@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Статистика</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            line-height: 1.4;
+        }
+        
+        .container {
+            max-width: 600px;
+            width: 100%;
+            padding: 20px;
+        }
+        
+        .stats-block {
+            margin-bottom: 30px;
+        }
+        
+        .stats-block p {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        
+        .dynamic-number {
+            color: #ffffff;
+            font-weight: bold;
+            display: inline-block;
+            min-width: 50px;
+            text-align: right;
+        }
+        
+        .country-stats {
+            margin-top: 40px;
+        }
+        
+        .country-stats p {
+            font-size: 1.3rem;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+        
+        .country-value {
+            color: #ffffff;
+            font-weight: bold;
+            display: inline-block;
+            min-width: 40px;
+            text-align: right;
+        }
+        
+        /* Стили для ночного режима */
+        .night .dynamic-number {
+            color: #aaaaaa;
+        }
+        
+        .night .country-value {
+            color: #aaaaaa;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .stats-block p {
+                font-size: 1.3rem;
+            }
+            
+            .country-stats p {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="mainContainer">
+        <div class="stats-block">
+            <p>онлайн: <span id="onlineValue" class="dynamic-number">954</span></p>
+            <p>мультиплеер: <span id="multiplayerValue" class="dynamic-number">56</span></p>
+            <p>поиск противника: <span id="searchValue" class="dynamic-number">6</span></p>
+        </div>
+        
+        <div class="country-stats">
+            <p>Россия: <span id="russiaValue" class="country-value">878</span></p>
+            <p>Украина: <span id="ukraineValue" class="country-value">68</span></p>
+            <p>Польша: <span id="polandValue" class="country-value">4</span></p>
+            <p>Германия: <span id="germanyValue" class="country-value">4</span></p>
+        </div>
+    </div>
+
+    <script>
+        // Конфигурация диапазонов
+        const ranges = {
+            day: {
+                online: { min: 921, max: 987 },
+                multiplayer: { min: 34, max: 78 },
+                search: { min: 4, max: 9 },
+                // Распределение по странам
+                countries: {
+                    russia: { min: 850, max: 920 }, // Основная часть (примерно 90-95%)
+                    ukraine: { min: 60, max: 75 },   // Украина
+                    poland: { min: 1, max: 4 },      // Польша 1-4
+                    germany: { min: 1, max: 4 }      // Германия 1-4
+                }
+            },
+            night: {
+                online: { min: 62, max: 248 },
+                multiplayer: { min: 6, max: 25 },
+                search: { min: 1, max: 4 },
+                // Ночное распределение (меньше онлайн, другие пропорции)
+                countries: {
+                    russia: { min: 45, max: 180 },   // Основная часть
+                    ukraine: { min: 10, max: 35 },   // Украина
+                    poland: { min: 3, max: 15 },     // Польша активнее ночью
+                    germany: { min: 2, max: 12 }     // Германия активнее ночью
+                }
+            }
+        };
+        
+        // Текущие значения (начальные)
+        let currentValues = {
+            online: 954,
+            multiplayer: 56,
+            search: 6,
+            russia: 878,
+            ukraine: 68,
+            poland: 4,
+            germany: 4
+        };
+        
+        // Текущий режим
+        let isNightMode = false;
+        
+        // Функция для получения случайного числа в диапазоне
+        function getRandomInRange(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+        
+        // Функция для небольших изменений (±0-1% от текущего значения)
+        function getSmallChange(current, min, max) {
+            // 60% шанс изменения (чаще, но не слишком)
+            if (Math.random() < 0.6) {
+                // Определяем максимальное изменение (1% от текущего значения)
+                const maxChange = Math.max(1, Math.floor(current * 0.01));
+                
+                // Случайное изменение от -maxChange до +maxChange
+                const change = getRandomInRange(-maxChange, maxChange);
+                
+                let newValue = current + change;
+                
+                // Ограничиваем диапазоном
+                newValue = Math.max(min, Math.min(max, newValue));
+                
+                return Math.round(newValue);
+            }
+            return current;
+        }
+        
+        // Функция для обновления чисел онлайн
+        function updateOnlineNumbers() {
+            const mode = isNightMode ? ranges.night : ranges.day;
+            
+            // Обновляем с небольшими изменениями
+            currentValues.online = getSmallChange(
+                currentValues.online,
+                mode.online.min,
+                mode.online.max
+            );
+            
+            currentValues.multiplayer = getSmallChange(
+                currentValues.multiplayer,
+                mode.multiplayer.min,
+                mode.multiplayer.max
+            );
+            
+            currentValues.search = getSmallChange(
+                currentValues.search,
+                mode.search.min,
+                mode.search.max
+            );
+            
+            // Обновляем отображение
+            document.getElementById('onlineValue').textContent = currentValues.online;
+            document.getElementById('multiplayerValue').textContent = currentValues.multiplayer;
+            document.getElementById('searchValue').textContent = currentValues.search;
+        }
+        
+        // Функция для обновления чисел стран
+        function updateCountryNumbers() {
+            const mode = isNightMode ? ranges.night : ranges.day;
+            
+            // Сначала обновляем Польшу и Германию
+            currentValues.poland = getSmallChange(
+                currentValues.poland,
+                mode.countries.poland.min,
+                mode.countries.poland.max
+            );
+            
+            currentValues.germany = getSmallChange(
+                currentValues.germany,
+                mode.countries.germany.min,
+                mode.countries.germany.max
+            );
+            
+            // Затем Украину
+            currentValues.ukraine = getSmallChange(
+                currentValues.ukraine,
+                mode.countries.ukraine.min,
+                mode.countries.ukraine.max
+            );
+            
+            // Россия = онлайн - (украина + польша + германия)
+            const otherCountries = currentValues.ukraine + currentValues.poland + currentValues.germany;
+            let russiaValue = currentValues.online - otherCountries;
+            
+            // Ограничиваем Россию диапазоном
+            russiaValue = Math.max(mode.countries.russia.min, 
+                                 Math.min(mode.countries.russia.max, russiaValue));
+            
+            currentValues.russia = russiaValue;
+            
+            // Корректируем онлайн, чтобы сумма совпадала
+            currentValues.online = currentValues.russia + otherCountries;
+            
+            // Обновляем отображение
+            document.getElementById('russiaValue').textContent = currentValues.russia;
+            document.getElementById('ukraineValue').textContent = currentValues.ukraine;
+            document.getElementById('polandValue').textContent = currentValues.poland;
+            document.getElementById('germanyValue').textContent = currentValues.germany;
+            document.getElementById('onlineValue').textContent = currentValues.online;
+        }
+        
+        // Функция проверки времени суток
+        function checkTimeOfDay() {
+            const now = new Date();
+            const hour = now.getHours();
+            
+            // Ночь с 1:00 до 7:00
+            const newNightMode = hour >= 1 && hour < 7;
+            
+            if (newNightMode !== isNightMode) {
+                isNightMode = newNightMode;
+                
+                // Меняем стиль контейнера
+                const container = document.getElementById('mainContainer');
+                container.className = isNightMode ? 'container night' : 'container';
+                
+                // При смене режима устанавливаем базовые значения
+                const mode = isNightMode ? ranges.night : ranges.day;
+                
+                // Устанавливаем новые значения в пределах диапазонов
+                currentValues.online = getRandomInRange(mode.online.min, mode.online.max);
+                currentValues.multiplayer = getRandomInRange(mode.multiplayer.min, mode.multiplayer.max);
+                currentValues.search = getRandomInRange(mode.search.min, mode.search.max);
+                
+                // Распределяем по странам
+                currentValues.poland = getRandomInRange(mode.countries.poland.min, mode.countries.poland.max);
+                currentValues.germany = getRandomInRange(mode.countries.germany.min, mode.countries.germany.max);
+                currentValues.ukraine = getRandomInRange(mode.countries.ukraine.min, mode.countries.ukraine.max);
+                
+                // Россия = остальное
+                const otherCountries = currentValues.ukraine + currentValues.poland + currentValues.germany;
+                currentValues.russia = Math.max(mode.countries.russia.min,
+                                             Math.min(mode.countries.russia.max, 
+                                                     currentValues.online - otherCountries));
+                
+                // Корректируем онлайн
+                currentValues.online = currentValues.russia + otherCountries;
+                
+                // Немедленно обновляем отображение
+                updateOnlineNumbers();
+                updateCountryNumbers();
+            }
+        }
+        
+        // Инициализация
+        function init() {
+            // Проверяем текущее время
+            checkTimeOfDay();
+            
+            // Устанавливаем начальные значения
+            updateOnlineNumbers();
+            updateCountryNumbers();
+            
+            // Обновляем числа онлайн каждые 1-2 секунды
+            setInterval(() => {
+                updateOnlineNumbers();
+            }, getRandomInRange(1000, 2000));
+            
+            // Обновляем числа стран каждые 1.5-2.5 секунды
+            setInterval(() => {
+                updateCountryNumbers();
+            }, getRandomInRange(1500, 2500));
+            
+            // Проверяем время суток каждую минуту
+            setInterval(checkTimeOfDay, 60000);
+        }
+        
+        // Запускаем при загрузке страницы
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
